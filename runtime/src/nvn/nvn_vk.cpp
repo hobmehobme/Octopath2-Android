@@ -599,10 +599,19 @@ bool make_surface() {
             if (x.format == f) return true;
         return false;
     };
+#if defined(__ANDROID__)
+    // Android: AHardwareBuffer/ANativeWindow are RGBA_8888 only. PanVK (mali_kbase) also lists B8G8R8A8_UNORM but
+    // backs it with an RGBA buffer, so choosing BGRA swaps red and blue. Prefer RGBA here.
+    g_sc_format = offered(VK_FORMAT_R8G8B8A8_UNORM)   ? VK_FORMAT_R8G8B8A8_UNORM
+                  : offered(VK_FORMAT_B8G8R8A8_UNORM) ? VK_FORMAT_B8G8R8A8_UNORM
+                  : n                                  ? formats[0].format
+                                                       : VK_FORMAT_R8G8B8A8_UNORM;
+#else
     g_sc_format = offered(VK_FORMAT_B8G8R8A8_UNORM)   ? VK_FORMAT_B8G8R8A8_UNORM
                   : offered(VK_FORMAT_R8G8B8A8_UNORM) ? VK_FORMAT_R8G8B8A8_UNORM
                   : n                                  ? formats[0].format
                                                        : VK_FORMAT_B8G8R8A8_UNORM;
+#endif
     log("nvn/vk: surface: %u formats offered, swapchain format %d", n, int(g_sc_format));
     return true;
 }
